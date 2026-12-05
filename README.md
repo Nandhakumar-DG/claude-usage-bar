@@ -1,39 +1,95 @@
-# usage-bar
+# How to install Usage Bar in Claude Code
 
-A Claude Code plugin that shows your **5-hour session** and **weekly plan** usage as colored bars above the prompt, with the time each window resets.
+Dec 5, 2026 · @Nandhakumar
 
-- Blue under 75%, amber from 75%, red from 90%; a toast when a window crosses 90%
-- Reset times in your local time zone (under WSL, the Windows time zone)
-- Keeps the last known bars across `/clear` and restarts, and clears a window when its reset time passes
-- Drawn in the terminal CLI, VS Code, the desktop app and mobile; in the terminal the bars are lines of `━` cells that fill the width
-- Needs a Claude subscription plan; with an API key there are no plan limits to show
+## What Usage Bar is
 
-## Install
+Usage Bar is a Claude Code plugin. It shows how much of your 5-hour session and weekly plan you have used, as colored bars above the prompt, with the time each one resets.
 
-From a shell:
+You do not need to download or clone anything. Claude Code fetches the plugin from GitHub when you install it.
+
+You need:
+
+- Claude Code (terminal, VS Code, or the desktop app)
+- A Claude subscription plan. With an API key there are no plan limits to show.
+
+The bars show up in the terminal, VS Code, the desktop app and mobile.
+
+## Install it
+
+Pick the one place you use Claude Code and follow those steps. Installing once covers every project.
+
+### Option A: From a terminal (easiest)
+
+Copy these two lines into any terminal and press Enter after each:
 
 ```
 claude plugin marketplace add Nandhakumar-DG/claude-usage-bar
 claude plugin install usage-bar@claude-usage-bar
 ```
 
-At the prompt of a Claude Code terminal session:
+The first line tells Claude Code where the plugin lives. The second installs it.
+
+### Option B: Inside a Claude Code terminal session
+
+Type these at the Claude Code prompt, one at a time:
 
 ```
 /plugin marketplace add Nandhakumar-DG/claude-usage-bar
 /plugin install usage-bar@claude-usage-bar
 ```
 
-In VS Code, where `/plugin` isn't available: open **Manage Plugins** → **Marketplaces**, add `Nandhakumar-DG/claude-usage-bar`, then install **usage-bar** from the **Plugins** tab with the user scope.
+### Option C: In VS Code
 
-In the desktop app: click **+** next to the prompt box → **Plugins** → **Add marketplace** with `Nandhakumar-DG/claude-usage-bar` → **Add plugin**.
+The `/plugin` command doesn't work in VS Code, so use the menu:
 
-Then run `/reload-plugins` or start a new session.
+1. Open **Manage Plugins**.
+2. Go to the **Marketplaces** tab and add `Nandhakumar-DG/claude-usage-bar`.
+3. Go to the **Plugins** tab and install **usage-bar**. Choose the **user** scope so it works in every project.
 
-To update later: `claude plugin marketplace update claude-usage-bar`, then `claude plugin update usage-bar@claude-usage-bar`.
+### Option D: In the Claude desktop app
 
-## What it runs, stores and sends
+1. Click **+** next to the prompt box.
+2. Choose **Plugins**, then **Add marketplace**.
+3. Enter `Nandhakumar-DG/claude-usage-bar`.
+4. Click **Add plugin** on **usage-bar**.
 
-- **Sends:** nothing, to nowhere. The plugin makes no network calls and has no way out of your computer. It reads the usage figures Claude Code already has for the session and draws them in the band above the prompt. It also shows a notice in Claude Code when a window passes 90%.
-- **Stores:** in the plugin's own store on your computer, the last usage figures (percent used and reset time for each window) and the detected time zone. That way a new session shows the bars right away.
-- **Runs:** one program, `tzutil.exe /g`, with those fixed arguments. It runs only under WSL, and only when `TZ` doesn't name a valid time zone. `tzutil.exe` is built into Windows, and `/g` only prints the current Windows time zone name, such as `India Standard Time`. It changes nothing. The plugin maps that name to an IANA zone with a table built in from Unicode CLDR. WSL often keeps a different zone from Windows, and this is how reset times match the clock you see. The call is limited to 15 seconds. If `tzutil.exe` can't be reached, the plugin uses the time zone Claude Code runs in. On macOS, Linux outside WSL and Windows, it runs nothing.
+## After installing
+
+1. Run `/reload-plugins`, or close Claude Code and open a new session.
+2. Send a message. Two bars appear above the prompt: the 5-hour session and the week, each with its reset time.
+
+## How it looks
+
+In VS Code:
+
+![Usage Bar in VS Code: session and weekly bars above the prompt, with reset times](docs/images/vscode.png)
+
+In the terminal:
+
+![Usage Bar in the terminal: session and weekly bars above the prompt, with reset times](docs/images/terminal.png)
+
+What the colors mean:
+
+| Color | Usage |
+| --- | --- |
+| Blue | under 75% |
+| Amber | 75% to 89% |
+| Red | 90% and up (you also get a pop-up notice) |
+
+## Update or remove it
+
+To get the newest version, run:
+
+```
+claude plugin marketplace update claude-usage-bar
+claude plugin update usage-bar@claude-usage-bar
+```
+
+To remove it, run `claude plugin uninstall usage-bar@claude-usage-bar`.
+
+## Privacy
+
+The plugin sends nothing anywhere and makes no network calls. It only reads the usage numbers Claude Code already has and saves the last ones on your computer, so the bars show right away in a new session.
+
+Source and full details: [github.com/Nandhakumar-DG/claude-usage-bar](https://github.com/Nandhakumar-DG/claude-usage-bar)

@@ -42,6 +42,9 @@ const RESETS_CELLS = 24.5
 // The bar's shortest length, in characters. Below it the reset time wraps
 // onto its own line under the bar instead of squeezing the bar further.
 const BAR_MIN_CELLS = 16
+// The terminal band, in cells: the percent column, and the bar's shortest length.
+const TERM_PERCENT_CELLS = 4
+const TERM_BAR_MIN_CELLS = 10
 function color(percent: number): string {
   if (percent >= ALERT_AT) return '#e5484d'
   if (percent >= WARN_AT) return '#e5a50a'
@@ -339,9 +342,6 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    // Not in the terminal: there a status line already shows usage, and the
-    // bars draw as solid blocks of colour.
-    if (e.surface === 'terminal') return next(e)
     // /clear wipes the session's values and raises no session.start, so when
     // the session holds none yet the band draws what the last session saw.
     const now = (await read($, minute)) || (await clockNow($))
@@ -353,6 +353,47 @@ export const register: Register = on => {
     if (e.props.hasSurvey || list.length === 0) return next(e)
 
     const { Box, Text } = $.ui.resolve(e)
+
+    if (e.surface === 'terminal') {
+      // The terminal draws in whole cells: a Box bar there is a solid block of
+      // colour, so the bar is a line of ━ instead, coloured up to the percent.
+      const rows = sorted(list).map(limit => ({
+        kind: limit.kind,
+        label: LABELS[limit.kind] ?? limit.kind,
+        percent: Math.round(Math.max(0, Math.min(100, limit.percentUsed))),
+        resets: resets(limit.resetsAt, timeZone, now),
+      }))
+      const labelCells = Math.max(...rows.map(r => r.label.length))
+      const resetsCells = Math.max(...rows.map(r => r.resets.length))
+      // Label, gap, bar, gap, percent, gap, reset time: the bar takes the rest,
+      // as it grows to fill the row on the other surfaces.
+      const fixed = labelCells + 1 + 1 + TERM_PERCENT_CELLS
+      // Drop the reset times before squeezing the bar below its shortest length.
+      const showResets = e.props.bodyColumns - fixed - 1 - resetsCells >= TERM_BAR_MIN_CELLS
+      const barCells = Math.max(
+        TERM_BAR_MIN_CELLS,
+        e.props.bodyColumns - fixed - (showResets ? 1 + resetsCells : 0),
+      )
+      return (
+        <Box flexDirection="column">
+          {rows.map(row => {
+            const filled = Math.round((row.percent / 100) * barCells)
+            // Half-cell caps at both ends, as the pill's rounded ends on the
+            // other surfaces: ╺ starts the line at the cell's middle, ╸ ends it there.
+            const line = '╺' + '━'.repeat(barCells - 2) + '╸'
+            return (
+              <Box key={row.kind} flexDirection="row">
+                <Text>{row.label.padEnd(labelCells + 1)}</Text>
+                <Text color={color(row.percent)}>{line.slice(0, filled)}</Text>
+                <Text color={TRACK}>{line.slice(filled)}</Text>
+                <Text>{` ${`${row.percent}%`.padEnd(TERM_PERCENT_CELLS)}`}</Text>
+                {showResets && row.resets ? <Text dimColor>{` ${row.resets}`}</Text> : null}
+              </Box>
+            )
+          })}
+        </Box>
+      )
+    }
 
     return (
       <Box flexDirection="column" rowGap={ROW_GAP} backgroundColor="background">

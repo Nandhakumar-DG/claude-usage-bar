@@ -21,7 +21,36 @@ const LIMITS = [
   { kind: 'five_hour', percentUsed: 92.5, resetsAt: '2026-12-04T22:49:00Z' },
 ]
 
-test('the band draws both windows, session first, everywhere but the terminal', async ($, on) => {
+test('the terminal draws each window as a line of cells sized to the band', async ($, on) => {
+  mock.clock(on, { now: Date.parse('2026-12-04T12:00:00Z') })
+  mock.env(on, { TZ: 'Asia/Kolkata' })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.usage', () => ({ value: { rateLimits: [] } as never }))
+  on('session.measure', (_, e) => ({ changed: e.changed }))
+  await $.session.start(START as never)
+  await $.session.measure({ context: { percent: 10 } as never, rateLimits: LIMITS, changed: ['rateLimits'] })
+
+  // 80 cells: label 15, bar, percent 5, then 1 + 28 for "Resets Wed, Dec 9 at 6:59 PM".
+  const wide = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await wide.find({ type: 'Text', text: /^Session \(5hr\)\s+$/ }))?.text).toBe('Session (5hr)  ')
+  expect((await wide.find({ type: 'Text', text: /^Weekly \(7 day\)\s+$/ }))?.text).toBe('Weekly (7 day) ')
+  expect((await wide.find({ type: 'Text', text: /^ 93%\s*$/ }))?.text).toBe(' 93% ')
+  expect((await wide.find({ type: 'Text', text: /^ 37%\s*$/ }))?.text).toBe(' 37% ')
+  expect((await wide.find({ type: 'Text', text: /Resets Wed, Dec 9 at 6:59 PM$/ }))?.text).toBe(' Resets Wed, Dec 9 at 6:59 PM')
+  // Bar of 80 - 15 - 5 - 29 = 31 cells, half-cell caps at each end: 93% fills
+  // 29 of them, the track the other 2.
+  expect((await wide.find({ type: 'Text', text: /^╺━{28}$/ }))?.text.length).toBe(29)
+  expect((await wide.find({ type: 'Text', text: /^━╸$/ }))?.text.length).toBe(2)
+  await wide.unmount()
+
+  // Too narrow for the reset times: they go, the bar keeps its shortest length.
+  const narrow = await $.ui.mount({ ...BAND, surface: 'terminal', props: { ...BAND.props, bodyColumns: 40 } })
+  expect(await narrow.find({ type: 'Text', text: /Resets/ })).toBeUndefined()
+  expect((await narrow.find({ type: 'Text', text: /^ 93%\s*$/ }))?.text).toBe(' 93% ')
+  await narrow.unmount()
+})
+
+test('the band draws both windows, session first, on the other surfaces', async ($, on) => {
   const toasts: unknown[] = []
   mock.clock(on, { now: Date.parse('2026-12-04T12:00:00Z') })
   mock.env(on, { TZ: 'Asia/Kolkata' })
@@ -36,10 +65,6 @@ test('the band draws both windows, session first, everywhere but the terminal', 
     rateLimits: LIMITS,
     changed: ['rateLimits'],
   })
-
-  const term = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect(await term.find({ type: 'Text', text: /^Session \(5hr\)$/ })).toBeUndefined()
-  await term.unmount()
 
   for (const surface of ['desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })

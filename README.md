@@ -10,30 +10,30 @@ A Claude Code plugin that shows your **5-hour session** and **weekly plan** usag
 
 ## Install
 
-At the prompt of a Claude Code terminal session:
-
-```
-/plugin install usage-bar --marketplace Nandhakumar-DG/claude-usage-bar
-```
-
-Answer `y` to add the marketplace, then press Enter to pick the user scope.
-
 From a shell:
 
 ```
-claude plugin install usage-bar --marketplace Nandhakumar-DG/claude-usage-bar
+claude plugin marketplace add Nandhakumar-DG/claude-usage-bar
+claude plugin install usage-bar@claude-usage-bar
 ```
+
+At the prompt of a Claude Code terminal session:
+
+```
+/plugin marketplace add Nandhakumar-DG/claude-usage-bar
+/plugin install usage-bar@claude-usage-bar
+```
+
+In VS Code, where `/plugin` isn't available: open **Manage Plugins** → **Marketplaces**, add `Nandhakumar-DG/claude-usage-bar`, then install **usage-bar** from the **Plugins** tab with the user scope.
 
 In the desktop app: click **+** next to the prompt box → **Plugins** → **Add marketplace** with `Nandhakumar-DG/claude-usage-bar` → **Add plugin**.
 
+Then run `/reload-plugins` or start a new session.
+
+To update later: `claude plugin marketplace update claude-usage-bar`, then `claude plugin update usage-bar@claude-usage-bar`.
+
 ## What it runs, stores and sends
 
-- **Sends:** nothing. The plugin makes no network calls. It reads the usage figures Claude Code already has for the session and draws them in the band above the prompt.
+- **Sends:** nothing, to nowhere. The plugin makes no network calls and has no way out of your computer. It reads the usage figures Claude Code already has for the session and draws them in the band above the prompt. It also shows a notice in Claude Code when a window passes 90%.
 - **Stores:** in the plugin's own store on your computer, the last usage figures (percent used and reset time for each window) and the detected time zone. That way a new session shows the bars right away.
-- **Runs:** one program, and only under WSL when `TZ` doesn't name a valid time zone. It reads the Windows time zone so that reset times match the clock you see, because WSL often keeps a different zone:
-
-  ```
-  powershell.exe -NoProfile -NonInteractive -Command "[void][Windows.Globalization.Calendar,Windows.Globalization,ContentType=WindowsRuntime]; ([Windows.Globalization.Calendar]::new()).GetTimeZone()"
-  ```
-
-  It's limited to 15 seconds. If PowerShell can't be reached, the plugin uses the time zone Claude Code runs in. On macOS, Linux outside WSL and Windows, it runs nothing.
+- **Runs:** one program, `tzutil.exe /g`, with those fixed arguments. It runs only under WSL, and only when `TZ` doesn't name a valid time zone. `tzutil.exe` is built into Windows, and `/g` only prints the current Windows time zone name, such as `India Standard Time`. It changes nothing. The plugin maps that name to an IANA zone with a table built in from Unicode CLDR. WSL often keeps a different zone from Windows, and this is how reset times match the clock you see. The call is limited to 15 seconds. If `tzutil.exe` can't be reached, the plugin uses the time zone Claude Code runs in. On macOS, Linux outside WSL and Windows, it runs nothing.

@@ -73,7 +73,7 @@ test('under WSL the reset times follow the Windows zone, not WSL\'s', async ($, 
   const ran: string[][] = []
   on('process.run', (_, e) => {
     ran.push([...e.argv])
-    return { value: { exitCode: 0, stdout: 'Asia/Calcutta\r\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+    return { value: { exitCode: 0, stdout: 'India Standard Time', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.usage', () => ({ value: { rateLimits: [] } as never }))
@@ -83,7 +83,7 @@ test('under WSL the reset times follow the Windows zone, not WSL\'s', async ($, 
   await $.session.measure({ context: { percent: 10 } as never, rateLimits: LIMITS, changed: ['rateLimits'] })
 
   const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
-  expect(ran[0]?.[0]).toBe('powershell.exe')
+  expect(ran[0]).toEqual(['tzutil.exe', '/g'])
   expect((await ui.find({ type: 'Text', text: /^Resets Wed/ }))?.text).toBe('Resets Wed, Dec 9 at 6:59 PM')
   await ui.unmount()
 })

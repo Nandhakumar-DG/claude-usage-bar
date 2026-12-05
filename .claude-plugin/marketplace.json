@@ -1,0 +1,11 @@
+{
+  "name": "claude-usage-bar",
+  "owner": { "name": "Nandhakumar-DG" },
+  "plugins": [
+    {
+      "name": "usage-bar",
+      "source": "./",
+      "description": "Shows the 5-hour session and weekly plan usage as bars above the prompt"
+    }
+  ]
+}

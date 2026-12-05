@@ -1,0 +1,7 @@
+{
+  "name": "usage-bar",
+  "version": "0.1.2",
+  "license": "MIT",
+  "description": "Shows the 5-hour session and weekly plan usage as bars above the prompt",
+  "types": "./types/index.d.ts"
+}

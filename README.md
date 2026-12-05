@@ -10,21 +10,27 @@ A Claude Code plugin that shows your **5-hour session** and **weekly plan** usag
 
 ## Install
 
-At the prompt of a Claude Code terminal session:
-
-```
-/plugin install usage-bar --marketplace Nandhakumar-DG/claude-usage-bar
-```
-
-Answer `y` to add the marketplace, then press Enter to pick the user scope.
-
 From a shell:
 
 ```
-claude plugin install usage-bar --marketplace Nandhakumar-DG/claude-usage-bar
+claude plugin marketplace add Nandhakumar-DG/claude-usage-bar
+claude plugin install usage-bar@claude-usage-bar
 ```
 
+At the prompt of a Claude Code terminal session:
+
+```
+/plugin marketplace add Nandhakumar-DG/claude-usage-bar
+/plugin install usage-bar@claude-usage-bar
+```
+
+In VS Code, where `/plugin` isn't available: open **Manage Plugins** → **Marketplaces**, add `Nandhakumar-DG/claude-usage-bar`, then install **usage-bar** from the **Plugins** tab with the user scope.
+
 In the desktop app: click **+** next to the prompt box → **Plugins** → **Add marketplace** with `Nandhakumar-DG/claude-usage-bar` → **Add plugin**.
+
+Then run `/reload-plugins` or start a new session.
+
+To update later: `claude plugin marketplace update claude-usage-bar`, then `claude plugin update usage-bar@claude-usage-bar`.
 
 ## What it runs, stores and sends
 

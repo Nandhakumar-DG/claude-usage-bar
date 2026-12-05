@@ -63,18 +63,22 @@ function isZone(name: string | undefined): name is string {
   }
 }
 
-const WINDOWS_ZONE = [
-  'powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
-  '[void][Windows.Globalization.Calendar,Windows.Globalization,ContentType=WindowsRuntime];' +
-    '([Windows.Globalization.Calendar]::new()).GetTimeZone()',
-]
-
 async function detectZone($: EngineInterface): Promise<string | undefined> {
   const tz = await $.env.get('TZ')
   if (isZone(tz)) return tz
   if (await $.env.get('WSL_DISTRO_NAME')) {
     try {
-      const { exitCode, stdout } = await $.process.run(WINDOWS_ZONE, { timeoutMs: 15000 })
+      // The one program this plugin runs; the README names it.
+      const { exitCode, stdout } = await $.process.run(
+        [
+          'powershell.exe',
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          '[void][Windows.Globalization.Calendar,Windows.Globalization,ContentType=WindowsRuntime]; ([Windows.Globalization.Calendar]::new()).GetTimeZone()',
+        ],
+        { timeoutMs: 15000 },
+      )
       const name = stdout.trim()
       if (exitCode === 0 && isZone(name)) return name
     } catch {
